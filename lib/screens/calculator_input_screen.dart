@@ -25,6 +25,7 @@ class _CalculatorInputScreenState extends State<CalculatorInputScreen> {
   final _heightController = TextEditingController();
 
   String _selectedTab = 'tumbuh_kembang';
+  late String _guestBirthDate;
 
   bool _isLoadingFoods = true;
   List<dynamic> _foods = [];
@@ -55,6 +56,12 @@ class _CalculatorInputScreenState extends State<CalculatorInputScreen> {
   @override
   void initState() {
     super.initState();
+    _guestBirthDate = widget.tanggalLahir.isNotEmpty
+        ? widget.tanggalLahir
+        : DateTime.now()
+            .subtract(const Duration(days: 365))
+            .toIso8601String()
+            .split('T')[0];
     _loadFoods();
   }
 
@@ -101,10 +108,22 @@ class _CalculatorInputScreenState extends State<CalculatorInputScreen> {
     );
 
     try {
-      final response = await ApiService.cekStuntingAnak(
-        idBayi: widget.childId.toString(),
-        tinggiBadan: heightText,
-      );
+      final effectiveDate = (widget.childId == 0 || ApiService.isGuest)
+          ? _guestBirthDate
+          : widget.tanggalLahir;
+
+      final Map<String, dynamic> response;
+      if (widget.childId == 0 || ApiService.isGuest) {
+        response = await ApiService.cekStuntingAnakGuest(
+          tglLahir: effectiveDate,
+          tinggiBadan: heightText,
+        );
+      } else {
+        response = await ApiService.cekStuntingAnak(
+          idBayi: widget.childId.toString(),
+          tinggiBadan: heightText,
+        );
+      }
       Navigator.pop(context); // Close loading dialog
 
       if (mounted) {
@@ -112,7 +131,9 @@ class _CalculatorInputScreenState extends State<CalculatorInputScreen> {
           context,
           MaterialPageRoute(
             builder: (context) => CalculatorResultsScreen(
-              childName: widget.childName,
+              childName: (widget.childId == 0 || ApiService.isGuest)
+                  ? 'Anak'
+                  : widget.childName,
               stuntingResult: response['data'],
             ),
           ),
@@ -127,8 +148,12 @@ class _CalculatorInputScreenState extends State<CalculatorInputScreen> {
   }
 
   Future<void> _hitungNutrisi() async {
+    final effectiveDate = (widget.childId == 0 || ApiService.isGuest)
+        ? _guestBirthDate
+        : widget.tanggalLahir;
+
     // Validasi umur: hitung dari tanggalLahir, harus 6-59 bulan
-    final tgl = DateTime.tryParse(widget.tanggalLahir);
+    final tgl = DateTime.tryParse(effectiveDate);
     if (tgl != null) {
       final now = DateTime.now();
       final umurBulan =
@@ -150,7 +175,7 @@ class _CalculatorInputScreenState extends State<CalculatorInputScreen> {
             ),
             content: Text(
               'Kalkulator nutrisi hanya tersedia untuk anak usia 6–59 bulan. '
-              'Usia ${widget.childName} saat ini $umurBulan bulan.',
+              'Usia saat ini $umurBulan bulan.',
             ),
             actions: [
               TextButton(
@@ -190,10 +215,18 @@ class _CalculatorInputScreenState extends State<CalculatorInputScreen> {
     );
 
     try {
-      final response = await ApiService.cekGizi(
-        idBayi: widget.childId.toString(),
-        data: jsonEncode(dataArray),
-      );
+      final Map<String, dynamic> response;
+      if (widget.childId == 0 || ApiService.isGuest) {
+        response = await ApiService.cekGiziGuest(
+          tglLahir: effectiveDate,
+          data: jsonEncode(dataArray),
+        );
+      } else {
+        response = await ApiService.cekGizi(
+          idBayi: widget.childId.toString(),
+          data: jsonEncode(dataArray),
+        );
+      }
       Navigator.pop(context); // Close loading dialog
 
       final List<dynamic> results = response['data'] ?? [];
@@ -407,6 +440,93 @@ class _CalculatorInputScreenState extends State<CalculatorInputScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+            if (widget.childId == 0 || ApiService.isGuest)
+              Container(
+                padding: const EdgeInsets.all(16.0),
+                margin: const EdgeInsets.only(bottom: 24.0),
+                decoration: BoxDecoration(
+                  color: AppColors.secondaryContainer.withOpacity(0.2),
+                  borderRadius: BorderRadius.circular(16.0),
+                  border: Border.all(
+                    color: AppColors.secondary.withOpacity(0.3),
+                    width: 1.5,
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.cake_outlined,
+                          color: AppColors.secondary,
+                          size: 20.0,
+                        ),
+                        const SizedBox(width: 8.0),
+                        Text(
+                          'Tanggal Lahir Anak:',
+                          style: AppTypography.labelMedium.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.secondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8.0),
+                    InkWell(
+                      onTap: () async {
+                        final initial = DateTime.tryParse(_guestBirthDate) ??
+                            DateTime.now().subtract(const Duration(days: 365));
+                        final picked = await showDatePicker(
+                          context: context,
+                          initialDate: initial,
+                          firstDate: DateTime.now()
+                              .subtract(const Duration(days: 365 * 6)),
+                          lastDate: DateTime.now(),
+                        );
+                        if (picked != null) {
+                          setState(() {
+                            _guestBirthDate =
+                                "${picked.year}-${picked.month.toString().padLeft(2, '0')}-${picked.day.toString().padLeft(2, '0')}";
+                          });
+                        }
+                      },
+                      borderRadius: BorderRadius.circular(12.0),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16.0,
+                          vertical: 12.0,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.surfaceContainerLowest,
+                          borderRadius: BorderRadius.circular(12.0),
+                          border: Border.all(
+                            color: AppColors.outlineVariant.withOpacity(0.5),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              _guestBirthDate,
+                              style: AppTypography.bodyMedium.copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.primary,
+                              ),
+                            ),
+                            const Icon(
+                              Icons.calendar_month_rounded,
+                              color: AppColors.primary,
+                              size: 20.0,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            else
               GestureDetector(
                 onTap: () => Navigator.pop(context),
                 child: Container(
@@ -479,7 +599,7 @@ class _CalculatorInputScreenState extends State<CalculatorInputScreen> {
                   ),
                 ),
               ),
-              const SizedBox(height: 24.0),
+            const SizedBox(height: 24.0),
 
               // Segmented Tab Selector
               Container(

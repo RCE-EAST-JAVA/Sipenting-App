@@ -121,6 +121,32 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  Future<void> _handleGuestLogin() async {
+    _showProgressDialog();
+    try {
+      await ApiService.loginGuest();
+
+      if (mounted) {
+        Navigator.pop(context); // Close progress dialog
+        Navigator.pushReplacementNamed(context, '/dashboard');
+      }
+    } on TimeoutException catch (_) {
+      if (mounted) {
+        Navigator.pop(context); // Close progress dialog
+        _showErrorDialog(
+          'Koneksi Lambat',
+          'Waktu permintaan habis (timeout 10 detik). Harap periksa koneksi internet Anda.',
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        Navigator.pop(context); // Close progress dialog
+        final errorMessage = e.toString().replaceFirst('Exception: ', '');
+        _showErrorDialog('Gagal Masuk sebagai Tamu', errorMessage);
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -256,6 +282,61 @@ class _LoginScreenState extends State<LoginScreen> {
                           style: AppTypography.labelLarge.copyWith(
                             color: AppColors.onPrimary,
                             fontSize: 16.0,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16.0),
+                      // Divider "atau"
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Divider(
+                              color: AppColors.outlineVariant.withOpacity(0.5),
+                              thickness: 1,
+                            ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                            child: Text(
+                              'atau',
+                              style: AppTypography.bodySmall.copyWith(
+                                color: AppColors.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            child: Divider(
+                              color: AppColors.outlineVariant.withOpacity(0.5),
+                              thickness: 1,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16.0),
+                      // Tombol Masuk sebagai Tamu
+                      OutlinedButton.icon(
+                        onPressed: _handleGuestLogin,
+                        icon: const Icon(
+                          Icons.person_outline_rounded,
+                          color: AppColors.primary,
+                          size: 20.0,
+                        ),
+                        label: Text(
+                          'Masuk sebagai Tamu',
+                          style: AppTypography.labelLarge.copyWith(
+                            color: AppColors.primary,
+                            fontSize: 15.0,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size.fromHeight(56.0),
+                          side: const BorderSide(
+                            color: AppColors.primary,
+                            width: 1.5,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(28.0),
                           ),
                         ),
                       ),

@@ -22,6 +22,16 @@ class _TabHistoryState extends State<TabHistory> {
   }
 
   Future<void> _loadData() async {
+    if (ApiService.isGuest) {
+      if (mounted) {
+        setState(() {
+          _children = [];
+          _isLoading = false;
+        });
+      }
+      return;
+    }
+
     setState(() {
       _isLoading = true;
       _errorMessage = null;
@@ -127,6 +137,48 @@ class _TabHistoryState extends State<TabHistory> {
   }
 
   Widget _buildBody() {
+    if (ApiService.isGuest) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24.0),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 80.0,
+                height: 80.0,
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceVariant.withOpacity(0.5),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.history_toggle_off_rounded,
+                  size: 40.0,
+                  color: AppColors.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 20.0),
+              Text(
+                'Riwayat Dinonaktifkan',
+                style: AppTypography.titleMedium.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.onSurface,
+                ),
+              ),
+              const SizedBox(height: 8.0),
+              Text(
+                'Fitur riwayat pengukuran rekam medis hanya tersedia untuk akun warga yang terdaftar.',
+                textAlign: TextAlign.center,
+                style: AppTypography.bodyMedium.copyWith(
+                  color: AppColors.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     if (_isLoading) {
       return const Center(
         child: CircularProgressIndicator(color: AppColors.primary),

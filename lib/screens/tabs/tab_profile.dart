@@ -234,98 +234,120 @@ class _TabProfileState extends State<TabProfile> {
                           ),
                         ),
                         const SizedBox(height: 4.0),
-                        Text(
-                          'NIK: $nik',
-                          style: AppTypography.bodyMedium.copyWith(
-                            color: AppColors.onSurfaceVariant.withValues(
-                              alpha: 0.8,
+                        if (ApiService.isGuest)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8.0,
+                              vertical: 2.0,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.secondaryFixed,
+                              borderRadius: BorderRadius.circular(8.0),
+                            ),
+                            child: Text(
+                              'Mode Tamu',
+                              style: AppTypography.labelSmall.copyWith(
+                                color: AppColors.onSecondaryContainer,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          )
+                        else
+                          Text(
+                            'NIK: $nik',
+                            style: AppTypography.bodyMedium.copyWith(
+                              color: AppColors.onSurfaceVariant.withValues(
+                                alpha: 0.8,
+                              ),
                             ),
                           ),
-                        ),
                       ],
                     ),
                   ),
-                  IconButton(
-                    onPressed: _showEditProfileSheet,
-                    icon: const Icon(Icons.edit_rounded),
-                    tooltip: 'Edit Profil',
-                    style: IconButton.styleFrom(
-                      backgroundColor: AppColors.primaryContainer,
-                      foregroundColor: AppColors.onPrimaryContainer,
+                  if (!ApiService.isGuest)
+                    IconButton(
+                      onPressed: _showEditProfileSheet,
+                      icon: const Icon(Icons.edit_rounded),
+                      tooltip: 'Edit Profil',
+                      style: IconButton.styleFrom(
+                        backgroundColor: AppColors.primaryContainer,
+                        foregroundColor: AppColors.onPrimaryContainer,
+                      ),
                     ),
-                  ),
                 ],
               ),
             ),
             const SizedBox(height: 24.0),
 
-            // Data Pribadi
-            Text(
-              'Data Pribadi',
-              style: AppTypography.titleMedium.copyWith(
-                fontWeight: FontWeight.bold,
+            if (!ApiService.isGuest) ...[
+              // Data Pribadi
+              Text(
+                'Data Pribadi',
+                style: AppTypography.titleMedium.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
               ),
-            ),
-            const SizedBox(height: 12.0),
-            Container(
-              padding: const EdgeInsets.all(20.0),
-              decoration: BoxDecoration(
-                color: AppColors.surfaceContainerLow,
-                borderRadius: BorderRadius.circular(20.0),
+              const SizedBox(height: 12.0),
+              Container(
+                padding: const EdgeInsets.all(20.0),
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceContainerLow,
+                  borderRadius: BorderRadius.circular(20.0),
+                ),
+                child: Column(
+                  children: [
+                    _buildInfoRow(
+                      'Tanggal Lahir',
+                      tanggalLahir != '-' ? _formatDate(tanggalLahir) : '-',
+                    ),
+                    const Divider(height: 24.0, color: AppColors.outlineVariant),
+                    _buildInfoRow(
+                      'Tinggi Badan',
+                      tinggiBadan != '-' ? '$tinggiBadan cm' : '-',
+                    ),
+                    const Divider(height: 24.0, color: AppColors.outlineVariant),
+                    _buildInfoRow(
+                      'BB Pra Hamil',
+                      bbPraHamil != '-' ? '$bbPraHamil kg' : '-',
+                    ),
+                  ],
+                ),
               ),
-              child: Column(
-                children: [
-                  _buildInfoRow(
-                    'Tanggal Lahir',
-                    tanggalLahir != '-' ? _formatDate(tanggalLahir) : '-',
-                  ),
-                  const Divider(height: 24.0, color: AppColors.outlineVariant),
-                  _buildInfoRow(
-                    'Tinggi Badan',
-                    tinggiBadan != '-' ? '$tinggiBadan cm' : '-',
-                  ),
-                  const Divider(height: 24.0, color: AppColors.outlineVariant),
-                  _buildInfoRow(
-                    'BB Pra Hamil',
-                    bbPraHamil != '-' ? '$bbPraHamil kg' : '-',
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 24.0),
+              const SizedBox(height: 24.0),
 
-            // Informasi Wilayah
-            Text(
-              'Informasi Wilayah',
-              style: AppTypography.titleMedium.copyWith(
-                fontWeight: FontWeight.bold,
+              // Informasi Wilayah
+              Text(
+                'Informasi Wilayah',
+                style: AppTypography.titleMedium.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
               ),
-            ),
-            const SizedBox(height: 12.0),
-            Container(
-              padding: const EdgeInsets.all(20.0),
-              decoration: BoxDecoration(
-                color: AppColors.surfaceContainerLow,
-                borderRadius: BorderRadius.circular(20.0),
+              const SizedBox(height: 12.0),
+              Container(
+                padding: const EdgeInsets.all(20.0),
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceContainerLow,
+                  borderRadius: BorderRadius.circular(20.0),
+                ),
+                child: Column(
+                  children: [
+                    _buildInfoRow(
+                      'Kabupaten',
+                      _userData?['village']?['district']?['regency']?['name'] ??
+                          '-',
+                    ),
+                    const Divider(height: 24.0, color: AppColors.outlineVariant),
+                    _buildInfoRow(
+                      'Kecamatan',
+                      _userData?['village']?['district']?['name'] ?? '-',
+                    ),
+                    const Divider(height: 24.0, color: AppColors.outlineVariant),
+                    _buildInfoRow('Desa', _userData?['village']?['name'] ?? '-'),
+                  ],
+                ),
               ),
-              child: Column(
-                children: [
-                  _buildInfoRow(
-                    'Kabupaten',
-                    _userData?['village']?['district']?['regency']?['name'] ??
-                        '-',
-                  ),
-                  const Divider(height: 24.0, color: AppColors.outlineVariant),
-                  _buildInfoRow(
-                    'Kecamatan',
-                    _userData?['village']?['district']?['name'] ?? '-',
-                  ),
-                  const Divider(height: 24.0, color: AppColors.outlineVariant),
-                  _buildInfoRow('Desa', _userData?['village']?['name'] ?? '-'),
-                ],
-              ),
-            ),
-            const SizedBox(height: 28.0),
+              const SizedBox(height: 28.0),
+            ],
 
             // Menu Layanan
             Text(
@@ -349,11 +371,12 @@ class _TabProfileState extends State<TabProfile> {
               ),
               child: Column(
                 children: [
-                  _buildMenuTile(
-                    Icons.person_outline_rounded,
-                    'Edit Profil',
-                    _showEditProfileSheet,
-                  ),
+                  if (!ApiService.isGuest)
+                    _buildMenuTile(
+                      Icons.person_outline_rounded,
+                      'Edit Profil',
+                      _showEditProfileSheet,
+                    ),
                   _buildMenuTile(
                     Icons.info_outline_rounded,
                     'Tentang Aplikasi',

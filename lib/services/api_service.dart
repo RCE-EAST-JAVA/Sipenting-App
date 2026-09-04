@@ -9,16 +9,22 @@ class ApiService {
 
   static const _storage = FlutterSecureStorage();
   static const _tokenKey = 'auth_token';
+  static const _isGuestKey = 'is_guest';
+  static bool isGuest = false;
 
   /// Load token dari secure storage ke memory
   static Future<void> loadToken() async {
     token = await _storage.read(key: _tokenKey);
+    final guestVal = await _storage.read(key: _isGuestKey);
+    isGuest = guestVal == 'true';
   }
 
   /// Hapus token dari memory dan secure storage (logout)
   static Future<void> clearToken() async {
     token = null;
+    isGuest = false;
     await _storage.delete(key: _tokenKey);
+    await _storage.delete(key: _isGuestKey);
   }
 
   /// Fetch list of Kabupaten (GET /kabupaten)
@@ -103,9 +109,12 @@ class ApiService {
     if (response.statusCode == 200 || response.statusCode == 201) {
       if (decoded is Map<String, dynamic>) {
         token = decoded['access_token'];
+        final role = decoded['role'];
+        isGuest = (role == 3 || role == '3' || username.isEmpty || username == '1919191919191919');
         // Simpan token ke secure storage agar persist setelah restart
         if (token != null) {
           await _storage.write(key: _tokenKey, value: token);
+          await _storage.write(key: _isGuestKey, value: isGuest ? 'true' : 'false');
         }
         return decoded;
       }
@@ -117,6 +126,11 @@ class ApiService {
       }
       throw Exception(errorMessage);
     }
+  }
+
+  /// User Login sebagai Tamu (POST /login)
+  static Future<Map<String, dynamic>> loginGuest() async {
+    return login('');
   }
 
   /// User Register (POST /register)
@@ -252,6 +266,18 @@ class ApiService {
 
   /// Get User Profile (GET /getuser)
   static Future<Map<String, dynamic>> getUser() async {
+    if (isGuest) {
+      return {
+        'namaIbu': 'Tamu',
+        'username': 'Mode Tamu',
+        'nik': '-',
+        'role': 3,
+        'tanggalLahir': '-',
+        'tinggiBadan': '-',
+        'bbPraHamil': '-',
+        'village': null,
+      };
+    }
     final url = Uri.parse('$baseUrl/getuser');
     final response = await http
         .get(
@@ -376,6 +402,73 @@ class ApiService {
           'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0/SipentingApp',
     });
     request.fields['idBayi'] = idBayi;
+    request.fields['tinggiBadan'] = tinggiBadan;
+
+    final streamedResponse = await request.send().timeout(
+      const Duration(seconds: 10),
+    );
+    final response = await http.Response.fromStream(streamedResponse);
+
+    final decoded = json.decode(response.body);
+    if (response.statusCode == 200 || response.statusCode == 201) {
+      if (decoded is Map<String, dynamic>) {
+        return decoded;
+      }
+      return {
+        'status': 'success',
+        'message': 'Status stunting berhasil dihitung',
+      };
+    } else {
+      throw Exception(decoded['message'] ?? 'Gagal menghitung stunting');
+    }
+  }
+
+  /// Calculate child nutrition status for guest (POST /kalkulatorGizi/cekGiziGuest)
+  static Future<Map<String, dynamic>> cekGiziGuest({
+    required String tglLahir,
+    required String data,
+  }) async {
+    final url = Uri.parse('$baseUrl/kalkulatorGizi/cekGiziGuest');
+    final request = http.MultipartRequest('POST', url);
+    request.headers.addAll({
+      'Accept': 'application/json',
+      if (token != null) 'Authorization': 'Bearer $token',
+      'User-Agent':
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0/SipentingApp',
+    });
+    request.fields['tglLahir'] = tglLahir;
+    request.fields['data'] = data;
+
+    final streamedResponse = await request.send().timeout(
+      const Duration(seconds: 10),
+    );
+    final response = await http.Response.fromStream(streamedResponse);
+
+    final decoded = json.decode(response.body);
+    if (response.statusCode == 200 || response.statusCode == 201) {
+      if (decoded is Map<String, dynamic>) {
+        return decoded;
+      }
+      return {'status': 'success', 'message': 'Gizi berhasil dihitung'};
+    } else {
+      throw Exception(decoded['message'] ?? 'Gagal menghitung gizi');
+    }
+  }
+
+  /// Calculate child stunting status for guest (POST /kalkulatorStunting/cekStuntingAnakGuest)
+  static Future<Map<String, dynamic>> cekStuntingAnakGuest({
+    required String tglLahir,
+    required String tinggiBadan,
+  }) async {
+    final url = Uri.parse('$baseUrl/kalkulatorStunting/cekStuntingAnakGuest');
+    final request = http.MultipartRequest('POST', url);
+    request.headers.addAll({
+      'Accept': 'application/json',
+      if (token != null) 'Authorization': 'Bearer $token',
+      'User-Agent':
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0/SipentingApp',
+    });
+    request.fields['tglLahir'] = tglLahir;
     request.fields['tinggiBadan'] = tinggiBadan;
 
     final streamedResponse = await request.send().timeout(

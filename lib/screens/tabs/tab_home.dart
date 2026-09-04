@@ -4,6 +4,7 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import '../../theme/colors.dart';
 import '../../theme/typography.dart';
 import '../calculator_select_profile_screen.dart';
+import '../calculator_input_screen.dart';
 import '../children_management_screen.dart';
 import '../../services/api_service.dart';
 import '../../services/offline_article_service.dart';
@@ -55,6 +56,24 @@ class _TabHomeState extends State<TabHome> {
     }
 
     try {
+      if (ApiService.isGuest) {
+        final results = await Future.wait([
+          ApiService.getUser(),
+          ApiService.getArticles(),
+        ]);
+
+        if (mounted) {
+          setState(() {
+            _namaIbu = 'Pengguna Tamu';
+            _children = [];
+            _articles = results[1] as List<dynamic>;
+            _isLoading = false;
+            _isOffline = false;
+          });
+        }
+        return;
+      }
+
       final results = await Future.wait([
         ApiService.getUser(),
         ApiService.getBayi(),
@@ -132,7 +151,7 @@ class _TabHomeState extends State<TabHome> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Selamat Pagi, Ibu',
+                        ApiService.isGuest ? 'Selamat Datang,' : 'Selamat Pagi, Ibu',
                         style: AppTypography.titleMedium.copyWith(
                           color: AppColors.secondary,
                         ),
@@ -147,12 +166,39 @@ class _TabHomeState extends State<TabHome> {
                                 color: AppColors.primary,
                               ),
                             )
-                          : Text(
-                              _namaIbu,
-                              style: AppTypography.headlineMedium.copyWith(
-                                color: AppColors.primary,
-                                fontWeight: FontWeight.bold,
-                              ),
+                          : Row(
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    _namaIbu,
+                                    style: AppTypography.headlineMedium.copyWith(
+                                      color: AppColors.primary,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                if (ApiService.isGuest) ...[
+                                  const SizedBox(width: 8.0),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8.0,
+                                      vertical: 2.0,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.secondaryFixed,
+                                      borderRadius: BorderRadius.circular(8.0),
+                                    ),
+                                    child: Text(
+                                      'Mode Tamu',
+                                      style: AppTypography.labelSmall.copyWith(
+                                        color: AppColors.onSecondaryContainer,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ],
                             ),
                     ],
                   ),
@@ -204,41 +250,51 @@ class _TabHomeState extends State<TabHome> {
                   ),
                   const SizedBox(height: 8.0),
                   Text(
-                    'Semua Buah Hati dalam Keadaan Sehat',
+                    ApiService.isGuest
+                        ? 'Kalkulator Kesehatan & Nutrisi'
+                        : 'Semua Buah Hati dalam Keadaan Sehat',
                     style: AppTypography.titleLarge.copyWith(
                       color: AppColors.onPrimary,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
                   const SizedBox(height: 16.0),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14.0,
-                      vertical: 8.0,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.onPrimary.withOpacity(0.15),
-                      borderRadius: BorderRadius.circular(12.0),
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.check_circle,
-                          color: AppColors.secondaryContainer,
-                          size: 18.0,
-                        ),
-                        const SizedBox(width: 8.0),
-                        Expanded(
-                          child: Text(
-                            'Posyandu berikutnya : 18 Juni 2026',
-                            style: AppTypography.bodySmall.copyWith(
-                              color: AppColors.onPrimary,
+                  if (!ApiService.isGuest)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14.0,
+                        vertical: 8.0,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.onPrimary.withOpacity(0.15),
+                        borderRadius: BorderRadius.circular(12.0),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.check_circle,
+                            color: AppColors.secondaryContainer,
+                            size: 18.0,
+                          ),
+                          const SizedBox(width: 8.0),
+                          Expanded(
+                            child: Text(
+                              'Posyandu berikutnya : 18 Juni 2026',
+                              style: AppTypography.bodySmall.copyWith(
+                                color: AppColors.onPrimary,
+                              ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
+                    )
+                  else
+                    Text(
+                      'Hitung status gizi dan deteksi risiko stunting secara mandiri dan akurat.',
+                      style: AppTypography.bodySmall.copyWith(
+                        color: AppColors.onPrimary.withOpacity(0.9),
+                      ),
                     ),
-                  ),
                 ],
               ),
             ),
@@ -262,69 +318,85 @@ class _TabHomeState extends State<TabHome> {
                     color: const Color(0xFFE0F2F1),
                     iconColor: AppColors.primary,
                     onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) =>
-                              const CalculatorSelectProfileScreen(),
-                        ),
-                      );
+                      if (ApiService.isGuest) {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const CalculatorInputScreen(
+                              childId: 0,
+                              childName: 'Anak',
+                              tanggalLahir: '',
+                            ),
+                          ),
+                        );
+                      } else {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) =>
+                                const CalculatorSelectProfileScreen(),
+                          ),
+                        );
+                      }
                     },
                   ),
                 ),
-                const SizedBox(width: 16.0),
-                Expanded(
-                  child: _buildServiceCard(
-                    icon: Icons.child_care_rounded,
-                    title: 'Kelola Anak',
-                    subtitle: 'Ubah data balita',
-                    color: const Color(0xFFFFFDE7),
-                    iconColor: AppColors.secondary,
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) =>
-                              const ChildrenManagementScreen(),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 28.0),
-
-            // Horizontal Child Profiles list
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Data Buah Hati Anda',
-                  style: AppTypography.titleLarge.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                TextButton(
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const ChildrenManagementScreen(),
-                      ),
-                    );
-                  },
-                  child: Text(
-                    'Lihat Semua',
-                    style: AppTypography.labelMedium.copyWith(
-                      color: AppColors.primary,
+                if (!ApiService.isGuest) ...[
+                  const SizedBox(width: 16.0),
+                  Expanded(
+                    child: _buildServiceCard(
+                      icon: Icons.child_care_rounded,
+                      title: 'Kelola Anak',
+                      subtitle: 'Ubah data balita',
+                      color: const Color(0xFFFFFDE7),
+                      iconColor: AppColors.secondary,
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) =>
+                                const ChildrenManagementScreen(),
+                          ),
+                        );
+                      },
                     ),
                   ),
-                ),
+                ],
               ],
             ),
-            const SizedBox(height: 8.0),
-            _buildChildrenSection(),
+            if (!ApiService.isGuest) ...[
+              const SizedBox(height: 28.0),
+              // Horizontal Child Profiles list
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Data Buah Hati Anda',
+                    style: AppTypography.titleLarge.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const ChildrenManagementScreen(),
+                        ),
+                      );
+                    },
+                    child: Text(
+                      'Lihat Semua',
+                      style: AppTypography.labelMedium.copyWith(
+                        color: AppColors.primary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8.0),
+              _buildChildrenSection(),
+            ],
             const SizedBox(height: 28.0),
 
             // Recent Articles list
