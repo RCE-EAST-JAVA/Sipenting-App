@@ -419,7 +419,116 @@ class ApiService {
         'message': 'Status stunting berhasil dihitung',
       };
     } else {
-      throw Exception(decoded['message'] ?? 'Gagal menghitung stunting');
+      String errorMessage = 'Gagal menghitung stunting';
+      if (decoded is Map) {
+        if (decoded.containsKey('meta') &&
+            decoded['meta'] is Map &&
+            decoded['meta']['message'] != null) {
+          errorMessage = decoded['meta']['message'];
+        } else if (decoded['message'] != null) {
+          errorMessage = decoded['message'];
+        }
+      }
+      throw Exception(errorMessage);
+    }
+  }
+
+  /// Calculate mother stunting risk status (POST /kalkulatorStunting/cekStuntingIbu)
+  static Future<Map<String, dynamic>> cekStuntingIbu({
+    required String lila,
+    required String hb,
+    required String bbNow,
+  }) async {
+    final url = Uri.parse('$baseUrl/kalkulatorStunting/cekStuntingIbu');
+    final request = http.MultipartRequest('POST', url);
+    request.headers.addAll({
+      'Accept': 'application/json',
+      'Authorization': 'Bearer $token',
+      'User-Agent':
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0/SipentingApp',
+    });
+    request.fields['lila'] = lila;
+    request.fields['hb'] = hb;
+    request.fields['bbNow'] = bbNow;
+
+    final streamedResponse = await request.send().timeout(
+      const Duration(seconds: 10),
+    );
+    final response = await http.Response.fromStream(streamedResponse);
+
+    final decoded = json.decode(response.body);
+    if (response.statusCode == 200 || response.statusCode == 201) {
+      if (decoded is Map<String, dynamic>) {
+        return decoded;
+      }
+      return {
+        'status': 'success',
+        'message': 'Data stunting Ibu berhasil diproses',
+      };
+    } else {
+      String errorMessage = 'Gagal memproses data stunting Ibu';
+      if (decoded is Map) {
+        if (decoded.containsKey('meta') &&
+            decoded['meta'] is Map &&
+            decoded['meta']['message'] != null) {
+          errorMessage = decoded['meta']['message'];
+        } else if (decoded['message'] != null) {
+          errorMessage = decoded['message'];
+        }
+      }
+      throw Exception(errorMessage);
+    }
+  }
+
+  /// Calculate mother stunting risk status for guest (POST /kalkulatorStunting/cekStuntingIbuGuest)
+  static Future<Map<String, dynamic>> cekStuntingIbuGuest({
+    required String lila,
+    required String hb,
+    required String bbPraHamil,
+    required String tinggiBadan,
+    required String tglLahir,
+  }) async {
+    final url = Uri.parse('$baseUrl/kalkulatorStunting/cekStuntingIbuGuest');
+    final request = http.MultipartRequest('POST', url);
+    request.headers.addAll({
+      'Accept': 'application/json',
+      if (token != null) 'Authorization': 'Bearer $token',
+      'User-Agent':
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0/SipentingApp',
+    });
+    request.fields['lila'] = lila;
+    request.fields['hb'] = hb;
+    request.fields['bbPraHamil'] = bbPraHamil;
+    request.fields['tinggiBadan'] = tinggiBadan;
+    request.fields['tglLahir'] = tglLahir;
+    request.fields['tanggalLahir'] = tglLahir;
+
+    final streamedResponse = await request.send().timeout(
+      const Duration(seconds: 10),
+    );
+    final response = await http.Response.fromStream(streamedResponse);
+
+    final decoded = json.decode(response.body);
+    if (response.statusCode == 200 || response.statusCode == 201) {
+      if (decoded is Map<String, dynamic>) {
+        return decoded;
+      }
+      return {
+        'status': 'success',
+        'message': 'Data stunting Ibu berhasil diproses',
+      };
+    } else {
+      String errorMessage = 'Gagal memproses data stunting Ibu';
+      if (decoded is Map) {
+        if (decoded.containsKey('meta') &&
+            decoded['meta'] is Map &&
+            decoded['meta']['message'] != null) {
+          errorMessage = decoded['meta']['message'];
+        } else if (decoded['message'] != null) {
+          errorMessage = decoded['message'];
+        }
+      }
+      throw Exception(errorMessage);
     }
   }
 

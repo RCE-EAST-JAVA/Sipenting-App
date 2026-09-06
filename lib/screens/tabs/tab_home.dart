@@ -5,6 +5,7 @@ import '../../theme/colors.dart';
 import '../../theme/typography.dart';
 import '../calculator_select_profile_screen.dart';
 import '../calculator_input_screen.dart';
+import '../mother_stunting_input_screen.dart';
 import '../children_management_screen.dart';
 import '../../services/api_service.dart';
 import '../../services/offline_article_service.dart';
@@ -341,29 +342,46 @@ class _TabHomeState extends State<TabHome> {
                     },
                   ),
                 ),
-                if (!ApiService.isGuest) ...[
-                  const SizedBox(width: 16.0),
-                  Expanded(
-                    child: _buildServiceCard(
-                      icon: Icons.child_care_rounded,
-                      title: 'Kelola Anak',
-                      subtitle: 'Ubah data balita',
-                      color: const Color(0xFFFFFDE7),
-                      iconColor: AppColors.secondary,
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) =>
-                                const ChildrenManagementScreen(),
-                          ),
-                        );
-                      },
-                    ),
+                const SizedBox(width: 16.0),
+                Expanded(
+                  child: _buildServiceCard(
+                    icon: Icons.pregnant_woman_rounded,
+                    title: 'Cek Stunting Ibu',
+                    subtitle: 'Deteksi risiko ibu',
+                    color: const Color(0xFFFBE9E7),
+                    iconColor: const Color(0xFFD84315),
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) =>
+                              const MotherStuntingInputScreen(),
+                        ),
+                      );
+                    },
                   ),
-                ],
+                ),
               ],
             ),
+            if (!ApiService.isGuest) ...[
+              const SizedBox(height: 14.0),
+              _buildWideServiceCard(
+                icon: Icons.child_care_rounded,
+                title: 'Kelola Buah Hati',
+                subtitle: 'Tambah dan perbarui data anak balita',
+                color: const Color(0xFFFFFDE7),
+                iconColor: AppColors.secondary,
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) =>
+                          const ChildrenManagementScreen(),
+                    ),
+                  );
+                },
+              ),
+            ],
             if (!ApiService.isGuest) ...[
               const SizedBox(height: 28.0),
               // Horizontal Child Profiles list
@@ -575,7 +593,10 @@ class _TabHomeState extends State<TabHome> {
         decoration: BoxDecoration(
           color: color,
           borderRadius: BorderRadius.circular(20.0),
-          border: Border.all(color: iconColor.withOpacity(0.25), width: 1.5),
+          border: Border.all(
+            color: iconColor.withValues(alpha: 0.25),
+            width: 1.5,
+          ),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -600,8 +621,71 @@ class _TabHomeState extends State<TabHome> {
             Text(
               subtitle,
               style: AppTypography.bodySmall.copyWith(
-                color: AppColors.onSurfaceVariant.withOpacity(0.7),
+                color: AppColors.onSurfaceVariant.withValues(alpha: 0.7),
               ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildWideServiceCard({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required Color color,
+    required Color iconColor,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 16.0),
+        decoration: BoxDecoration(
+          color: color,
+          borderRadius: BorderRadius.circular(20.0),
+          border: Border.all(
+            color: iconColor.withValues(alpha: 0.25),
+            width: 1.5,
+          ),
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(10.0),
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, color: iconColor, size: 24.0),
+            ),
+            const SizedBox(width: 16.0),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: AppTypography.labelLarge.copyWith(
+                      color: AppColors.onSurface,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 2.0),
+                  Text(
+                    subtitle,
+                    style: AppTypography.bodySmall.copyWith(
+                      color: AppColors.onSurfaceVariant.withValues(alpha: 0.75),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Icon(
+              Icons.arrow_forward_ios_rounded,
+              color: iconColor.withValues(alpha: 0.6),
+              size: 16.0,
             ),
           ],
         ),
