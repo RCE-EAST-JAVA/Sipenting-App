@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../theme/colors.dart';
 import '../theme/typography.dart';
 import '../services/api_service.dart';
+import '../utils/error_helper.dart';
 import 'mother_stunting_results_screen.dart';
 
 class MotherStuntingInputScreen extends StatefulWidget {
@@ -26,7 +27,6 @@ class _MotherStuntingInputScreenState extends State<MotherStuntingInputScreen> {
   String _birthDate = '';
   bool _isLoadingUser = false;
   Map<String, dynamic>? _userData;
-  String? _userLoadError;
 
   // HB Options Definition
   final List<Map<String, dynamic>> _hbOptions = [
@@ -83,7 +83,6 @@ class _MotherStuntingInputScreenState extends State<MotherStuntingInputScreen> {
   Future<void> _loadUserData() async {
     setState(() {
       _isLoadingUser = true;
-      _userLoadError = null;
     });
 
     try {
@@ -97,9 +96,13 @@ class _MotherStuntingInputScreenState extends State<MotherStuntingInputScreen> {
     } catch (e) {
       if (mounted) {
         setState(() {
-          _userLoadError = e.toString().replaceFirst('Exception: ', '');
           _isLoadingUser = false;
         });
+        ErrorHelper.showSnackBar(
+          context,
+          e,
+          prefix: 'Gagal memuat profil ibu',
+        );
       }
     }
   }
@@ -184,12 +187,7 @@ class _MotherStuntingInputScreenState extends State<MotherStuntingInputScreen> {
     } catch (e) {
       if (mounted) {
         Navigator.pop(context); // Close loading dialog
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(e.toString().replaceFirst('Exception: ', '')),
-            backgroundColor: AppColors.error,
-          ),
-        );
+        ErrorHelper.showSnackBar(context, e);
       }
     }
   }

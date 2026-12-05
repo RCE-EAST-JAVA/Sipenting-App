@@ -3,6 +3,7 @@ import '../theme/colors.dart';
 import '../theme/typography.dart';
 import 'calculator_input_screen.dart';
 import '../services/api_service.dart';
+import '../utils/error_helper.dart';
 
 class CalculatorSelectProfileScreen extends StatefulWidget {
   const CalculatorSelectProfileScreen({super.key});
@@ -24,14 +25,21 @@ class _CalculatorSelectProfileScreenState extends State<CalculatorSelectProfileS
   Future<void> _loadChildren() async {
     try {
       final data = await ApiService.getBayi();
+      if (!mounted) return;
       setState(() {
         _children = data;
         _isLoading = false;
       });
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _isLoading = false;
       });
+      ErrorHelper.showSnackBar(
+        context,
+        e,
+        prefix: 'Gagal memuat data anak',
+      );
     }
   }
 

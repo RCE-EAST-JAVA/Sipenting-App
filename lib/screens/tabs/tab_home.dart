@@ -9,6 +9,7 @@ import '../mother_stunting_input_screen.dart';
 import '../children_management_screen.dart';
 import '../../services/api_service.dart';
 import '../../services/offline_article_service.dart';
+import '../../utils/error_helper.dart';
 import '../../widgets/article_thumbnail.dart';
 import '../article_detail_screen.dart';
 
@@ -99,6 +100,9 @@ class _TabHomeState extends State<TabHome> {
           _isLoading = false;
           _isOffline = saved.isNotEmpty;
         });
+        if (saved.isEmpty) {
+          ErrorHelper.showSnackBar(context, e, prefix: 'Gagal memuat data');
+        }
       }
     }
   }
@@ -371,14 +375,17 @@ class _TabHomeState extends State<TabHome> {
                 subtitle: 'Tambah dan perbarui data anak balita',
                 color: const Color(0xFFFFFDE7),
                 iconColor: AppColors.secondary,
-                onTap: () {
-                  Navigator.push(
+                onTap: () async {
+                  await Navigator.push(
                     context,
                     MaterialPageRoute(
                       builder: (context) =>
                           const ChildrenManagementScreen(),
                     ),
                   );
+                  if (mounted) {
+                    _loadDashboardData();
+                  }
                 },
               ),
             ],
@@ -395,13 +402,16 @@ class _TabHomeState extends State<TabHome> {
                     ),
                   ),
                   TextButton(
-                    onPressed: () {
-                      Navigator.push(
+                    onPressed: () async {
+                      await Navigator.push(
                         context,
                         MaterialPageRoute(
                           builder: (context) => const ChildrenManagementScreen(),
                         ),
                       );
+                      if (mounted) {
+                        _loadDashboardData();
+                      }
                     },
                     child: Text(
                       'Lihat Semua',

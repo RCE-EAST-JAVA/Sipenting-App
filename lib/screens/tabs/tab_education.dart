@@ -5,6 +5,7 @@ import '../../theme/colors.dart';
 import '../../theme/typography.dart';
 import '../../services/api_service.dart';
 import '../../services/offline_article_service.dart';
+import '../../utils/error_helper.dart';
 import '../../widgets/article_thumbnail.dart';
 import '../article_detail_screen.dart';
 
@@ -99,7 +100,10 @@ class _TabEducationState extends State<TabEducation> {
           _isLoading = false;
           _isOffline = saved.isNotEmpty;
           _errorMessage = saved.isEmpty
-              ? e.toString().replaceFirst('Exception: ', '')
+              ? ErrorHelper.format(
+                  e,
+                  fallback: 'Gagal memuat artikel. Silakan coba lagi.',
+                )
               : null;
         });
       }

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme/colors.dart';
 import '../theme/typography.dart';
 import '../services/api_service.dart';
+import '../utils/error_helper.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -60,6 +61,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     });
     try {
       final data = await ApiService.getKabupaten();
+      if (!mounted) return;
       setState(() {
         _regencies = data.map((item) {
           final id = item['id'] ?? item['code'];
@@ -71,23 +73,20 @@ class _RegisterScreenState extends State<RegisterScreen> {
         }).toList();
       });
     } catch (e) {
-      debugPrint('Error fetching kabupaten: $e');
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Gagal memuat kabupaten: ${e.toString().replaceFirst('Exception: ', '')}',
-              style: AppTypography.bodyMedium.copyWith(color: Colors.white),
-            ),
-            backgroundColor: AppColors.error,
-            duration: const Duration(seconds: 5),
-          ),
+        ErrorHelper.showSnackBar(
+          context,
+          e,
+          prefix: 'Gagal memuat kabupaten',
+          duration: const Duration(seconds: 5),
         );
       }
     } finally {
-      setState(() {
-        _isLoadingRegencies = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isLoadingRegencies = false;
+        });
+      }
     }
   }
 
@@ -101,6 +100,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     });
     try {
       final data = await ApiService.getKecamatan(idKabupaten: regencyCode);
+      if (!mounted) return;
       setState(() {
         _districts = data.map((item) {
           final id = item['id_kecamatan'] ?? item['id'] ?? item['code'];
@@ -112,23 +112,20 @@ class _RegisterScreenState extends State<RegisterScreen> {
         }).toList();
       });
     } catch (e) {
-      debugPrint('Error fetching kecamatan: $e');
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Gagal memuat kecamatan: ${e.toString().replaceFirst('Exception: ', '')}',
-              style: AppTypography.bodyMedium.copyWith(color: Colors.white),
-            ),
-            backgroundColor: AppColors.error,
-            duration: const Duration(seconds: 5),
-          ),
+        ErrorHelper.showSnackBar(
+          context,
+          e,
+          prefix: 'Gagal memuat kecamatan',
+          duration: const Duration(seconds: 5),
         );
       }
     } finally {
-      setState(() {
-        _isLoadingDistricts = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isLoadingDistricts = false;
+        });
+      }
     }
   }
 
@@ -140,6 +137,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     });
     try {
       final data = await ApiService.getDesa(districtCode);
+      if (!mounted) return;
       setState(() {
         _villages = data.map((item) {
           final id = item['id_desa'] ?? item['id'] ?? item['code'];
@@ -151,108 +149,126 @@ class _RegisterScreenState extends State<RegisterScreen> {
         }).toList();
       });
     } catch (e) {
-      debugPrint('Error fetching villages: $e');
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Gagal memuat desa: ${e.toString().replaceFirst('Exception: ', '')}',
-              style: AppTypography.bodyMedium.copyWith(color: Colors.white),
-            ),
-            backgroundColor: AppColors.error,
-            duration: const Duration(seconds: 5),
-          ),
+        ErrorHelper.showSnackBar(
+          context,
+          e,
+          prefix: 'Gagal memuat desa',
+          duration: const Duration(seconds: 5),
         );
       }
     } finally {
+      if (mounted) {
+        setState(() {
+          _isLoadingVillages = false;
+        });
+      }
+    }
+  }
+
+  void _clearForm() {
+    _nameController.clear();
+    _nikController.clear();
+    _passwordController.clear();
+    _confirmPasswordController.clear();
+    _formKey.currentState?.reset();
+    if (mounted) {
       setState(() {
-        _isLoadingVillages = false;
+        _selectedRegencyCode = null;
+        _selectedDistrictCode = null;
+        _selectedVillageCode = null;
+        _districts = [];
+        _villages = [];
       });
     }
   }
 
-  void _showSuccessPopup() {
+  void _showSuccessPopup(String nik) {
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (BuildContext context) {
-        return Dialog(
-          backgroundColor: Colors.transparent,
-          insetPadding: const EdgeInsets.symmetric(horizontal: 32.0),
-          child: Container(
-            padding: const EdgeInsets.all(32.0),
-            decoration: BoxDecoration(
-              color: AppColors.surfaceContainerLowest,
-              borderRadius: BorderRadius.circular(28.0),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.onSurface.withValues(alpha: 0.08),
-                  blurRadius: 40.0,
-                  offset: const Offset(0, 24),
-                ),
-              ],
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // Green Circle with checkmark
-                Container(
-                  width: 80.0,
-                  height: 80.0,
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFE8F5E9),
-                    shape: BoxShape.circle,
+      builder: (BuildContext dialogContext) {
+        return PopScope(
+          canPop: false,
+          child: Dialog(
+            backgroundColor: Colors.transparent,
+            insetPadding: const EdgeInsets.symmetric(horizontal: 32.0),
+            child: Container(
+              padding: const EdgeInsets.all(32.0),
+              decoration: BoxDecoration(
+                color: AppColors.surfaceContainerLowest,
+                borderRadius: BorderRadius.circular(28.0),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.onSurface.withValues(alpha: 0.08),
+                    blurRadius: 40.0,
+                    offset: const Offset(0, 24),
                   ),
-                  child: const Center(
-                    child: Icon(
-                      Icons.check_circle_rounded,
-                      color: Color(0xFF4CAF50),
-                      size: 56.0,
+                ],
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Green Circle with checkmark
+                  Container(
+                    width: 80.0,
+                    height: 80.0,
+                    decoration: const BoxDecoration(
+                      color: Color(0xFFE8F5E9),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Center(
+                      child: Icon(
+                        Icons.check_circle_rounded,
+                        color: Color(0xFF4CAF50),
+                        size: 56.0,
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(height: 24.0),
-                Text(
-                  'Registrasi Berhasil',
-                  textAlign: TextAlign.center,
-                  style: AppTypography.headlineMedium.copyWith(
-                    color: AppColors.primary,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 12.0),
-                Text(
-                  'Akun Anda berhasil didaftarkan. Silakan masuk dengan NIK dan kata sandi Anda.',
-                  textAlign: TextAlign.center,
-                  style: AppTypography.bodyMedium.copyWith(
-                    color: AppColors.onSurfaceVariant,
-                    height: 1.4,
-                  ),
-                ),
-                const SizedBox(height: 32.0),
-                ElevatedButton(
-                  onPressed: () {
-                    // Close the popup and go back to Login
-                    Navigator.pop(context); // Pop dialog
-                    Navigator.pop(context); // Pop register screen
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: AppColors.onPrimary,
-                    minimumSize: const Size.fromHeight(52.0),
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(26.0),
+                  const SizedBox(height: 24.0),
+                  Text(
+                    'Registrasi Berhasil',
+                    textAlign: TextAlign.center,
+                    style: AppTypography.headlineMedium.copyWith(
+                      color: AppColors.primary,
+                      fontWeight: FontWeight.bold,
                     ),
                   ),
-                  child: Text(
-                    'Masuk Sekarang',
-                    style: AppTypography.labelLarge.copyWith(
-                      color: AppColors.onPrimary,
+                  const SizedBox(height: 12.0),
+                  Text(
+                    'Akun Anda berhasil didaftarkan. Silakan masuk dengan NIK dan kata sandi Anda.',
+                    textAlign: TextAlign.center,
+                    style: AppTypography.bodyMedium.copyWith(
+                      color: AppColors.onSurfaceVariant,
+                      height: 1.4,
                     ),
                   ),
-                ),
-              ],
+                  const SizedBox(height: 32.0),
+                  ElevatedButton(
+                    onPressed: () {
+                      _clearForm();
+                      // Close the popup and go back to Login with NIK
+                      Navigator.pop(dialogContext); // Pop dialog
+                      Navigator.pop(context, nik); // Pop register screen
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: AppColors.onPrimary,
+                      minimumSize: const Size.fromHeight(52.0),
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(26.0),
+                      ),
+                    ),
+                    child: Text(
+                      'Masuk Sekarang',
+                      style: AppTypography.labelLarge.copyWith(
+                        color: AppColors.onPrimary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         );
@@ -360,7 +376,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
         if (mounted) {
           Navigator.pop(context); // Close progress dialog
-          _showSuccessPopup();
+          _showSuccessPopup(username);
         }
       } on TimeoutException catch (_) {
         if (mounted) {
@@ -373,8 +389,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       } catch (e) {
         if (mounted) {
           Navigator.pop(context); // Close progress dialog
-          final errorMessage = e.toString().replaceFirst('Exception: ', '');
-          _showErrorDialog('Gagal Registrasi', errorMessage);
+          _showErrorDialog('Gagal Registrasi', ErrorHelper.format(e));
         }
       }
     }

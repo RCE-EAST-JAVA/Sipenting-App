@@ -4,6 +4,7 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import '../theme/colors.dart';
 import '../theme/typography.dart';
 import '../services/offline_article_service.dart';
+import '../utils/error_helper.dart';
 import '../widgets/article_thumbnail.dart';
 
 class ArticleDetailScreen extends StatefulWidget {
@@ -110,14 +111,10 @@ class _ArticleDetailScreenState extends State<ArticleDetailScreen> {
     } catch (e) {
       if (mounted) {
         setState(() => _isSaving = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Gagal menyimpan artikel: $e'),
-            backgroundColor: Colors.red,
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12.0)),
-          ),
+        ErrorHelper.showSnackBar(
+          context,
+          e,
+          prefix: 'Gagal menyimpan artikel',
         );
       }
     }

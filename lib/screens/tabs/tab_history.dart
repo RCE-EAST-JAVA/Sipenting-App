@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../theme/colors.dart';
 import '../../theme/typography.dart';
 import '../../services/api_service.dart';
+import '../../utils/error_helper.dart';
 
 class TabHistory extends StatefulWidget {
   const TabHistory({super.key});
@@ -40,7 +41,15 @@ class _TabHistoryState extends State<TabHistory> {
       final data = await ApiService.getBayi();
       if (mounted) setState(() { _children = data; _isLoading = false; });
     } catch (e) {
-      if (mounted) setState(() { _errorMessage = e.toString(); _isLoading = false; });
+      if (mounted) {
+        setState(() {
+          _errorMessage = ErrorHelper.format(
+            e,
+            fallback: 'Gagal memuat data anak. Silakan coba lagi.',
+          );
+          _isLoading = false;
+        });
+      }
     }
   }
 

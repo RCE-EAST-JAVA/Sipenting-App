@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../theme/colors.dart';
 import '../theme/typography.dart';
 import '../services/api_service.dart';
+import '../utils/error_helper.dart';
 
 class ChildrenManagementScreen extends StatefulWidget {
   const ChildrenManagementScreen({super.key});
@@ -26,16 +27,20 @@ class _ChildrenManagementScreenState extends State<ChildrenManagementScreen> {
     });
     try {
       final childrenList = await ApiService.getBayi();
+      if (!mounted) return;
       setState(() {
         _children = childrenList;
         _isLoading = false;
       });
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _isLoading = false;
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Gagal memuat data anak: $e')),
+      ErrorHelper.showSnackBar(
+        context,
+        e,
+        prefix: 'Gagal memuat data anak',
       );
     }
   }
@@ -76,33 +81,38 @@ class _ChildrenManagementScreenState extends State<ChildrenManagementScreen> {
       });
       try {
         await ApiService.deleteBayi(idBayi);
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Data anak berhasil dihapus')),
         );
         _fetchChildren();
       } catch (e) {
+        if (!mounted) return;
         setState(() {
           _isLoading = false;
         });
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Gagal menghapus data anak: $e')),
+        ErrorHelper.showSnackBar(
+          context,
+          e,
+          prefix: 'Gagal menghapus data anak',
         );
       }
     }
   }
 
-  void _showAddChildSheet() {
+  Future<void> _showAddChildSheet() async {
     final formKey = GlobalKey<FormState>();
     final nameController = TextEditingController();
     final dobController = TextEditingController();
     String gender = 'L';
     DateTime? selectedDate;
+    bool isSubmitting = false;
 
-    showModalBottomSheet(
+    final added = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (context) {
+      builder: (modalContext) {
         return StatefulBuilder(
           builder: (context, setModalState) {
             return Container(
@@ -133,7 +143,7 @@ class _ChildrenManagementScreenState extends State<ChildrenManagementScreen> {
                           style: AppTypography.titleLarge.copyWith(fontWeight: FontWeight.bold),
                         ),
                         IconButton(
-                          onPressed: () => Navigator.pop(context),
+                          onPressed: () => Navigator.pop(modalContext, false),
                           icon: const Icon(Icons.close),
                         ),
                       ],
@@ -221,32 +231,36 @@ class _ChildrenManagementScreenState extends State<ChildrenManagementScreen> {
                     ),
                     const SizedBox(height: 24.0),
                     ElevatedButton(
-                      onPressed: () async {
-                        if (formKey.currentState!.validate()) {
-                          Navigator.pop(context);
-                          setState(() {
-                            _isLoading = true;
-                          });
-                          try {
-                            await ApiService.storeBayi(
-                              nama: nameController.text.trim(),
-                              tanggalLahir: dobController.text,
-                              kelamin: gender,
-                            );
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('Data anak berhasil ditambahkan')),
-                            );
-                            _fetchChildren();
-                          } catch (e) {
-                            setState(() {
-                              _isLoading = false;
-                            });
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text('Gagal menambahkan data anak: $e')),
-                            );
-                          }
-                        }
-                      },
+                      onPressed: isSubmitting
+                          ? null
+                          : () async {
+                              if (formKey.currentState!.validate()) {
+                                setModalState(() {
+                                  isSubmitting = true;
+                                });
+                                try {
+                                  await ApiService.storeBayi(
+                                    nama: nameController.text.trim(),
+                                    tanggalLahir: dobController.text,
+                                    kelamin: gender,
+                                  );
+                                  if (modalContext.mounted) {
+                                    Navigator.pop(modalContext, true);
+                                  }
+                                } catch (e) {
+                                  if (modalContext.mounted) {
+                                    setModalState(() {
+                                      isSubmitting = false;
+                                    });
+                                    ErrorHelper.showSnackBar(
+                                      modalContext,
+                                      e,
+                                      prefix: 'Gagal menambahkan data anak',
+                                    );
+                                  }
+                                }
+                              }
+                            },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.primary,
                         padding: const EdgeInsets.symmetric(vertical: 16.0),
@@ -254,10 +268,19 @@ class _ChildrenManagementScreenState extends State<ChildrenManagementScreen> {
                           borderRadius: BorderRadius.circular(12.0),
                         ),
                       ),
-                      child: const Text(
-                        'Simpan Data',
-                        style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-                      ),
+                      child: isSubmitting
+                          ? const SizedBox(
+                              height: 20,
+                              width: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Text(
+                              'Simpan Data',
+                              style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                            ),
                     ),
                   ],
                 ),
@@ -267,6 +290,16 @@ class _ChildrenManagementScreenState extends State<ChildrenManagementScreen> {
         );
       },
     );
+
+    nameController.dispose();
+    dobController.dispose();
+
+    if (added == true && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Data anak berhasil ditambahkan')),
+      );
+      await _fetchChildren();
+    }
   }
 
   @override

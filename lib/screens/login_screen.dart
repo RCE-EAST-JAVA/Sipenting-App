@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme/colors.dart';
 import '../theme/typography.dart';
 import '../services/api_service.dart';
+import '../utils/error_helper.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -114,8 +115,7 @@ class _LoginScreenState extends State<LoginScreen> {
       } catch (e) {
         if (mounted) {
           Navigator.pop(context); // Close progress dialog
-          final errorMessage = e.toString().replaceFirst('Exception: ', '');
-          _showErrorDialog('Gagal Masuk', errorMessage);
+          _showErrorDialog('Gagal Masuk', ErrorHelper.format(e));
         }
       }
     }
@@ -141,8 +141,7 @@ class _LoginScreenState extends State<LoginScreen> {
     } catch (e) {
       if (mounted) {
         Navigator.pop(context); // Close progress dialog
-        final errorMessage = e.toString().replaceFirst('Exception: ', '');
-        _showErrorDialog('Gagal Masuk sebagai Tamu', errorMessage);
+        _showErrorDialog('Gagal Masuk sebagai Tamu', ErrorHelper.format(e));
       }
     }
   }
@@ -355,8 +354,18 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ),
                     TextButton(
-                      onPressed: () {
-                        Navigator.pushNamed(context, '/register');
+                      onPressed: () async {
+                        final registeredNik =
+                            await Navigator.pushNamed<dynamic>(
+                              context,
+                              '/register',
+                            );
+                        if (registeredNik is String &&
+                            registeredNik.isNotEmpty) {
+                          setState(() {
+                            _emailController.text = registeredNik;
+                          });
+                        }
                       },
                       style: TextButton.styleFrom(
                         padding: EdgeInsets.zero,

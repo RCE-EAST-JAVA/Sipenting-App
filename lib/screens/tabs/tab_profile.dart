@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import '../../theme/colors.dart';
 import '../../theme/typography.dart';
 import '../../services/api_service.dart';
+import '../../utils/error_helper.dart';
 import '../login_screen.dart';
 
 class TabProfile extends StatefulWidget {
@@ -38,7 +39,10 @@ class _TabProfileState extends State<TabProfile> {
     } catch (e) {
       if (mounted)
         setState(() {
-          _errorMessage = e.toString();
+          _errorMessage = ErrorHelper.format(
+            e,
+            fallback: 'Gagal memuat profil. Silakan coba lagi.',
+          );
           _isLoading = false;
         });
     }
@@ -686,15 +690,10 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
     } catch (e) {
       if (mounted) {
         setState(() => _isSaving = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Gagal memperbarui profil: $e'),
-            backgroundColor: Colors.red,
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12.0),
-            ),
-          ),
+        ErrorHelper.showSnackBar(
+          context,
+          e,
+          prefix: 'Gagal memperbarui profil',
         );
       }
     }

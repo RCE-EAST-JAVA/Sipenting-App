@@ -4,6 +4,7 @@ import '../theme/colors.dart';
 import '../theme/typography.dart';
 import 'calculator_results_screen.dart';
 import '../services/api_service.dart';
+import '../utils/error_helper.dart';
 
 class CalculatorInputScreen extends StatefulWidget {
   final int childId;
@@ -68,6 +69,7 @@ class _CalculatorInputScreenState extends State<CalculatorInputScreen> {
   Future<void> _loadFoods() async {
     try {
       final data = await ApiService.getMakanan();
+      if (!mounted) return;
       setState(() {
         _foods = data;
         for (var food in _foods) {
@@ -76,9 +78,15 @@ class _CalculatorInputScreenState extends State<CalculatorInputScreen> {
         _isLoadingFoods = false;
       });
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _isLoadingFoods = false;
       });
+      ErrorHelper.showSnackBar(
+        context,
+        e,
+        prefix: 'Gagal memuat daftar makanan',
+      );
     }
   }
 
@@ -140,10 +148,10 @@ class _CalculatorInputScreenState extends State<CalculatorInputScreen> {
         );
       }
     } catch (e) {
-      Navigator.pop(context); // Close loading dialog
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
-      );
+      if (mounted) {
+        Navigator.pop(context); // Close loading dialog
+        ErrorHelper.showSnackBar(context, e);
+      }
     }
   }
 
@@ -404,10 +412,10 @@ class _CalculatorInputScreenState extends State<CalculatorInputScreen> {
         );
       }
     } catch (e) {
-      Navigator.pop(context); // Close loading dialog
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
-      );
+      if (mounted) {
+        Navigator.pop(context); // Close loading dialog
+        ErrorHelper.showSnackBar(context, e);
+      }
     }
   }
 
